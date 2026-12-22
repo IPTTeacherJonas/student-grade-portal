@@ -112,8 +112,15 @@
         btn.disabled = true;
         btn.textContent = "Loading Dashboard...";
         try {
-          const res = await fetch(`${API_URL}?email=${encodeURIComponent(email)}`);
-          const data = await res.json();
+          const url = `${API_URL}?email=${encodeURIComponent(email)}`;
+          const res = await fetch(url, { method: "GET", redirect: "follow" });
+          const text = await res.text();
+          let data;
+          try {
+            data = JSON.parse(text);
+          } catch (_) {
+            return renderLookup("Server returned an unexpected response. Make sure the Apps Script Web App is deployed with access set to 'Anyone'.");
+          }
           if (!data.ok) return renderLookup(data.error || "Unable to find your record.");
           renderDashboard(data);
         } catch (err) {
