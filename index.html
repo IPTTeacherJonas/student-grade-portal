@@ -105,27 +105,49 @@
           <p class="footer">Made by: Jonas B. Bareng, IT Staff/Teacher</p>
         </div>
       `;
-      document.getElementById("lookupForm").addEventListener("submit", async (e) => {
+      document.getElementById("lookupForm").addEventListener("submit", (e) => {
         e.preventDefault();
         const email = document.getElementById("emailInput").value.trim();
         const btn = document.getElementById("submitBtn");
         btn.disabled = true;
         btn.textContent = "Loading Dashboard...";
-        try {
-          const url = `${API_URL}?email=${encodeURIComponent(email)}`;
-          const res = await fetch(url, { method: "GET", redirect: "follow" });
-          const text = await res.text();
-          let data;
-          try {
-            data = JSON.parse(text);
-          } catch (_) {
-            return renderLookup("Server returned an unexpected response. Make sure the Apps Script Web App is deployed with access set to 'Anyone'.");
+
+        const cbName = "gradeCb_" + Date.now();
+        const script = document.createElement("script");
+        let finished = false;
+
+        const cleanup = () => {
+          finished = true;
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+        };
+
+        const timer = setTimeout(() => {
+          if (!finished) {
+            cleanup();
+            renderLookup("Connection timed out. Please try again.");
           }
-          if (!data.ok) return renderLookup(data.error || "Unable to find your record.");
+        }, 12000);
+
+        window[cbName] = (data) => {
+          if (finished) return;
+          clearTimeout(timer);
+          cleanup();
+          if (!data || !data.ok) {
+            return renderLookup((data && data.error) || "Unable to find your record.");
+          }
           renderDashboard(data);
-        } catch (err) {
-          renderLookup("Connection error: " + (err && err.message ? err.message : "Please try again in a moment."));
-        }
+        };
+
+        script.onerror = () => {
+          if (finished) return;
+          clearTimeout(timer);
+          cleanup();
+          renderLookup("Connection error. Make sure the Apps Script Web App is deployed with access set to 'Anyone'.");
+        };
+
+        script.src = `${API_URL}?email=${encodeURIComponent(email)}&callback=${cbName}`;
+        document.body.appendChild(script);
       });
     }
 
