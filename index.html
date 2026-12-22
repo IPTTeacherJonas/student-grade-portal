@@ -83,8 +83,9 @@
   <div class="wrap" id="app"></div>
 
   <script>
-    // ONE-TIME CONFIG: Paste your Google Apps Script Web App (/exec) URL here
-    const API_URL = "https://script.google.com/macros/s/AKfycbx1HamE4wlqJkid2YcN4i2MGXj6SZVVej9kf9Y_ElX2hpkHVfmBfVnO4_GCYSSGMn_H/exec;"
+    // ONE-TIME CONFIG: Paste your exact Google Apps Script Web App (/exec) URL here
+    const API_URL = "https://script.google.com/macros/s/AKfycbx1HamE4wlqJkid2YcN4i2MGXj6SZVVej9kf9Y_EIX2hpkHVfmBfVnO4_GCYSSGMn_H/exec";
+
     const fmt = (v) => (isNaN(Number(v)) ? "0.00" : Number(v).toFixed(2));
     const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -116,7 +117,7 @@
           if (!data.ok) return renderLookup(data.error || "Unable to find your record.");
           renderDashboard(data);
         } catch (err) {
-          renderLookup("Connection error. Please try again in a moment.");
+          renderLookup("Connection error: " + (err && err.message ? err.message : "Please try again in a moment."));
         }
       });
     }
