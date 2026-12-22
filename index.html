@@ -69,7 +69,9 @@
     .row.muted { color: #94a3b8; }
     .row.total { font-weight: 700; font-size: 18px; color: #0f172a; border-bottom: none; padding-top: 16px; margin-top: 4px; border-top: 2px solid #e2e8f0; }
     .badge-wrap { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .badges { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .letter-badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 13px; background: #e0f2fe; color: #075985; }
     .pass { background: #dcfce7; color: #166534; }
     .risk { background: #fee2e2; color: #991b1b; }
     .pending { background: #fef3c7; color: #92400e; }
@@ -88,6 +90,20 @@
 
     const fmt = (v) => (isNaN(Number(v)) ? "0.00" : Number(v).toFixed(2));
     const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function getLetterGrade(score) {
+      const s = Number(score);
+      if (isNaN(s)) return "F";
+      if (s >= 96) return "A";
+      if (s >= 90) return "A-";
+      if (s >= 85) return "B+";
+      if (s >= 80) return "B";
+      if (s >= 72) return "C"; // Covers 72%–79% gap
+      if (s >= 68) return "C+";
+      if (s >= 64) return "C-";
+      if (s >= 60) return "D";
+      return "F";
+    }
 
     function renderLookup(errorMsg = "") {
       document.getElementById("app").innerHTML = `
@@ -195,11 +211,13 @@
           const hidden = available[0] === p ? "" : "style='display:none;'";
           const badgeCls = pData.status === "PASS" ? "pass" : "risk";
           if (p === "PROJECT") {
-            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • PROJECT (30%)</p><div class="row total"><span>Project Score</span><span>${fmt(pData.norm)}%</span></div><div class="badge-wrap"><span class="badge ${badgeCls}">${esc(pData.status)}</span></div></div>`;
+            const letter = getLetterGrade(pData.norm);
+            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • PROJECT (30%)</p><div class="row total"><span>Project Score</span><span>${fmt(pData.norm)}%</span></div><div class="badge-wrap"><div class="badges"><span class="badge ${badgeCls}">${esc(pData.status)}</span><span class="letter-badge">Grade: ${letter}</span></div></div></div>`;
           } else {
             const partial70 = pData.exam * 0.3 + pData.lab * 0.3 + pData.att * 0.1;
             const norm100 = (partial70 / 70) * 100;
-            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • ${p}</p><div class="row"><span>${p} Exam (30%)</span><span>${fmt(pData.exam)}%</span></div><div class="row"><span>Laboratories (30%)</span><span>${fmt(pData.lab)}%</span></div><div class="row"><span>Attendance / Quizzes (10%)</span><span>${fmt(pData.att)}%</span></div><div class="row partial"><span>Partial Score (out of 70)</span><span>${fmt(partial70)}</span></div><div class="row total"><span>${p} Grade (out of 100)</span><span>${fmt(norm100)}%</span></div><div class="badge-wrap"><span class="badge ${badgeCls}">${esc(pData.status)}</span><span class="period-tag">${esc(name)} • ${p}</span></div></div>`;
+            const letter = getLetterGrade(norm100);
+            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • ${p}</p><div class="row"><span>${p} Exam (30%)</span><span>${fmt(pData.exam)}%</span></div><div class="row"><span>Laboratories (30%)</span><span>${fmt(pData.lab)}%</span></div><div class="row"><span>Attendance / Quizzes (10%)</span><span>${fmt(pData.att)}%</span></div><div class="row partial"><span>Partial Score (out of 70)</span><span>${fmt(partial70)}</span></div><div class="row total"><span>${p} Grade (out of 100)</span><span>${fmt(norm100)}%</span></div><div class="badge-wrap"><div class="badges"><span class="badge ${badgeCls}">${esc(pData.status)}</span><span class="letter-badge">Grade: ${letter}</span></div><span class="period-tag">${esc(name)} • ${p}</span></div></div>`;
           }
         });
 
@@ -210,7 +228,8 @@
           const pS = (course.periods.PROJECT && course.periods.PROJECT.isChecked && released.includes("PROJECT")) ? course.periods.PROJECT.norm : 0;
           const total = aE * W.EXAMS + aL * W.LABS + aA * W.ATTENDANCE + pS * W.PROJECT;
           const complete = terms.length === 4 && pS > 0;
-          panels += `<div class="tab-panel" id="${safeC}_FINAL_GRADE" style="display:none;"><p class="section-label">${esc(name)} • FINAL GRADE CALCULATION</p><div class="row"><span>Major Exams Avg (30%)</span><span>${fmt(aE)}% → <b>${fmt(aE * W.EXAMS)}</b></span></div><div class="row"><span>Laboratories Avg (30%)</span><span>${fmt(aL)}% → <b>${fmt(aL * W.LABS)}</b></span></div><div class="row"><span>Attendance / Quizzes Avg (10%)</span><span>${fmt(aA)}% → <b>${fmt(aA * W.ATTENDANCE)}</b></span></div><div class="row ${pS > 0 ? "" : "muted"}"><span>Project (30%)</span><span>${pS > 0 ? `${fmt(pS)}% → <b>${fmt(pS * W.PROJECT)}</b>` : "Pending"}</span></div><div class="row total"><span>${complete ? "Final Grade" : "Running Weighted Total"}</span><span>${fmt(total)}%</span></div><div class="badge-wrap"><span class="badge ${complete ? (total >= 75 ? "pass" : "risk") : "pending"}">${complete ? (total >= 75 ? "PASS" : "AT RISK") : `PARTIAL (${terms.length}/4 TERMS${pS > 0 ? " + PROJECT" : ""})`}</span></div></div>`;
+          const letter = getLetterGrade(total);
+          panels += `<div class="tab-panel" id="${safeC}_FINAL_GRADE" style="display:none;"><p class="section-label">${esc(name)} • FINAL GRADE CALCULATION</p><div class="row"><span>Major Exams Avg (30%)</span><span>${fmt(aE)}% → <b>${fmt(aE * W.EXAMS)}</b></span></div><div class="row"><span>Laboratories Avg (30%)</span><span>${fmt(aL)}% → <b>${fmt(aL * W.LABS)}</b></span></div><div class="row"><span>Attendance / Quizzes Avg (10%)</span><span>${fmt(aA)}% → <b>${fmt(aA * W.ATTENDANCE)}</b></span></div><div class="row ${pS > 0 ? "" : "muted"}"><span>Project (30%)</span><span>${pS > 0 ? `${fmt(pS)}% → <b>${fmt(pS * W.PROJECT)}</b>` : "Pending"}</span></div><div class="row total"><span>${complete ? "Final Grade" : "Running Weighted Total"}</span><span>${fmt(total)}%</span></div><div class="badge-wrap"><div class="badges"><span class="badge ${complete ? (total >= 75 ? "pass" : "risk") : "pending"}">${complete ? (total >= 75 ? "PASS" : "AT RISK") : `PARTIAL (${terms.length}/4 TERMS${pS > 0 ? " + PROJECT" : ""})`}</span><span class="letter-badge">Grade: ${letter}</span></div></div></div>`;
         }
 
         return `<div class="course-block" id="course_block_${safeC}" ${cIdx === 0 ? "" : "style='display:none;'"}><div class="pill-bar">${pills}</div>${panels}</div>`;
