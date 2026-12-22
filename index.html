@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Grade Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+      background: linear-gradient(135deg, #f0f4f8 0%, #e2e8f0 100%);
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px 16px;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wrap { width: 100%; max-width: 640px; display: flex; justify-content: center; }
+    .card {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 32px 28px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+    }
+    .auth-card { max-width: 440px; }
+    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #2563eb; margin: 0; }
+    h1 { font-size: 24px; font-weight: 700; margin: 6px 0 8px; color: #0f172a; }
+    .sub { font-size: 14px; color: #64748b; margin: 0 0 20px; line-height: 1.5; }
+    .student-email { font-size: 13px; color: #64748b; margin: 0; }
+    .field-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    input[type="email"] {
+      width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 10px;
+      font-size: 15px; margin-bottom: 14px; outline: none; -webkit-appearance: none;
+    }
+    input[type="email"]:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    button[type="submit"] {
+      width: 100%; padding: 12px 16px; background: #2563eb; color: #fff;
+      border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    button[type="submit"]:disabled { opacity: 0.65; cursor: wait; }
+    .dash-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+    .btn-logout {
+      padding: 8px 14px; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+    }
+    .course-tabs { display: flex; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
+    .course-tab {
+      padding: 8px 14px; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #f8fafc; color: #475569; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .course-tab.active { background: #0f172a; color: #fff; border-color: #0f172a; }
+    .pill-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+    .pill {
+      background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; padding: 7px 14px;
+      border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .pill.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pill.calc-pill.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .pill.locked { opacity: 0.65; }
+    .section-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #64748b; margin: 0 0 10px; }
+    .error { color: #991b1b; background: #fee2e2; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin: 14px 0 0; }
+    .row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #f1f5f9; font-size: 15px; }
+    .row span:last-child { font-variant-numeric: tabular-nums; font-weight: 500; }
+    .row.partial { color: #475569; font-size: 14px; }
+    .row.muted { color: #94a3b8; }
+    .row.total { font-weight: 700; font-size: 18px; color: #0f172a; border-bottom: none; padding-top: 16px; margin-top: 4px; border-top: 2px solid #e2e8f0; }
+    .badge-wrap { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    .badge { display: inline-block; padding: 6px 16px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .pass { background: #dcfce7; color: #166534; }
+    .risk { background: #fee2e2; color: #991b1b; }
+    .pending { background: #fef3c7; color: #92400e; }
+    .period-tag { font-size: 12px; color: #64748b; font-weight: 600; }
+    .locked-box { text-align: center; padding: 36px 20px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; color: #475569; }
+    .note { font-size: 12px; color: #64748b; margin: 22px 0 0; line-height: 1.5; text-align: center; }
+    .footer { font-size: 11px; color: #94a3b8; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid #f1f5f9; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="app"></div>
+
+  <script>
+    // ONE-TIME CONFIG: Paste your Google Apps Script Web App (/exec) URL here
+    const API_URL = "https://script.google.com/macros/s/AKfycbx1HamE4wlqJkid2YcN4i2MGXj6SZVVej9kf9Y_EIX2hpkHVfmBfVnO4_GCYSSGMn_H/exec";
+
+    const fmt = (v) => (isNaN(Number(v)) ? "0.00" : Number(v).toFixed(2));
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    function renderLookup(errorMsg = "") {
+      document.getElementById("app").innerHTML = `
+        <div class="card auth-card">
+          <p class="eyebrow">Student Grade Portal</p>
+          <h1>Check Your Grades</h1>
+          <p class="sub">Enter the Google Classroom email address you used to join the class.</p>
+          <form id="lookupForm">
+            <label class="field-label" for="emailInput">Student Email</label>
+            <input type="email" id="emailInput" placeholder="yourname@gmail.com" autocomplete="email" required />
+            <button type="submit" id="submitBtn">View My Dashboard</button>
+          </form>
+          ${errorMsg ? `<p class="error">${esc(errorMsg)}</p>` : ""}
+          <p class="note">Only periods unlocked by your instructor in the grading sheet are visible here.</p>
+          <p class="footer">Made by: Jonas B. Bareng, IT Staff/Teacher</p>
+        </div>
+      `;
+      document.getElementById("lookupForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("emailInput").value.trim();
+        const btn = document.getElementById("submitBtn");
+        btn.disabled = true;
+        btn.textContent = "Loading Dashboard...";
+        try {
+          const res = await fetch(`${API_URL}?email=${encodeURIComponent(email)}`);
+          const data = await res.json();
+          if (!data.ok) return renderLookup(data.error || "Unable to find your record.");
+          renderDashboard(data);
+        } catch (err) {
+          renderLookup("Connection error. Please try again in a moment.");
+        }
+      });
+    }
+
+    function renderDashboard(data) {
+      const courseKeys = Object.keys(data.courses);
+      const displayName = data.courses[courseKeys[0]].studentName || data.email;
+      const released = data.releasedPeriods || [];
+      const order = data.periodsOrder || ["PRELIM", "MIDTERM", "PRE-FINAL", "FINAL", "PROJECT"];
+      const W = data.weights || { EXAMS: 0.3, LABS: 0.3, ATTENDANCE: 0.1, PROJECT: 0.3 };
+
+      const courseTabs = courseKeys.map((name, i) => {
+        const id = name.replace(/\W+/g, "_");
+        return `<button type="button" class="course-tab ${i === 0 ? "active" : ""}" onclick="switchCourse('${id}', this)">${esc(name)}</button>`;
+      }).join("");
+
+      const courseBlocks = courseKeys.map((name, cIdx) => {
+        const course = data.courses[name];
+        const safeC = name.replace(/\W+/g, "_");
+        const available = order.filter((p) => course.periods[p] && course.periods[p].isChecked && released.includes(p));
+        const showFinal = available.length >= 2 || available.includes("FINAL");
+
+        const pills = order.map((p) => {
+          const pData = course.periods[p];
+          const ready = pData && pData.isChecked && released.includes(p);
+          const safeId = `${safeC}_${p.replace(/\W+/g, "_")}`;
+          const label = p === "PROJECT" ? "PROJECT (30%)" : p;
+          if (ready) {
+            return `<button type="button" class="pill ${available[0] === p ? "active" : ""}" onclick="switchTab('${safeId}', this)">${label}</button>`;
+          }
+          return `<button type="button" class="pill locked" onclick="switchTab('${safeId}_locked', this)">🔒 ${label}</button>`;
+        }).join("") + (showFinal ? `<button type="button" class="pill calc-pill" onclick="switchTab('${safeC}_FINAL_GRADE', this)">FINAL GRADE</button>` : "");
+
+        let panels = available.length === 0 ? `
+          <div class="tab-panel"><div class="locked-box"><h3>No Grades Released Yet</h3><p>Your instructor has not unlocked grades for ${esc(name)} yet.</p></div></div>
+        ` : "";
+
+        order.forEach((p) => {
+          const pData = course.periods[p];
+          const ready = pData && pData.isChecked && released.includes(p);
+          const safeId = `${safeC}_${p.replace(/\W+/g, "_")}`;
+          if (!ready) {
+            panels += `<div class="tab-panel" id="${safeId}_locked" style="display:none;"><div class="locked-box"><h3>${p} Grades Not Yet Released</h3><p>This period has not been unlocked by your instructor yet.</p></div></div>`;
+            return;
+          }
+          const hidden = available[0] === p ? "" : "style='display:none;'";
+          const badgeCls = pData.status === "PASS" ? "pass" : "risk";
+          if (p === "PROJECT") {
+            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • PROJECT (30%)</p><div class="row total"><span>Project Score</span><span>${fmt(pData.norm)}%</span></div><div class="badge-wrap"><span class="badge ${badgeCls}">${esc(pData.status)}</span></div></div>`;
+          } else {
+            const partial70 = pData.exam * 0.3 + pData.lab * 0.3 + pData.att * 0.1;
+            const norm100 = (partial70 / 70) * 100;
+            panels += `<div class="tab-panel" id="${safeId}" ${hidden}><p class="section-label">${esc(name)} • ${p}</p><div class="row"><span>${p} Exam (30%)</span><span>${fmt(pData.exam)}%</span></div><div class="row"><span>Laboratories (30%)</span><span>${fmt(pData.lab)}%</span></div><div class="row"><span>Attendance / Quizzes (10%)</span><span>${fmt(pData.att)}%</span></div><div class="row partial"><span>Partial Score (out of 70)</span><span>${fmt(partial70)}</span></div><div class="row total"><span>${p} Grade (out of 100)</span><span>${fmt(norm100)}%</span></div><div class="badge-wrap"><span class="badge ${badgeCls}">${esc(pData.status)}</span><span class="period-tag">${esc(name)} • ${p}</span></div></div>`;
+          }
+        });
+
+        if (showFinal) {
+          const terms = ["PRELIM", "MIDTERM", "PRE-FINAL", "FINAL"].filter((p) => course.periods[p] && course.periods[p].isChecked && released.includes(p));
+          const avg = (k) => { const v = terms.map((p) => course.periods[p][k]).filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+          const aE = avg("exam"), aL = avg("lab"), aA = avg("att");
+          const pS = (course.periods.PROJECT && course.periods.PROJECT.isChecked && released.includes("PROJECT")) ? course.periods.PROJECT.norm : 0;
+          const total = aE * W.EXAMS + aL * W.LABS + aA * W.ATTENDANCE + pS * W.PROJECT;
+          const complete = terms.length === 4 && pS > 0;
+          panels += `<div class="tab-panel" id="${safeC}_FINAL_GRADE" style="display:none;"><p class="section-label">${esc(name)} • FINAL GRADE CALCULATION</p><div class="row"><span>Major Exams Avg (30%)</span><span>${fmt(aE)}% → <b>${fmt(aE * W.EXAMS)}</b></span></div><div class="row"><span>Laboratories Avg (30%)</span><span>${fmt(aL)}% → <b>${fmt(aL * W.LABS)}</b></span></div><div class="row"><span>Attendance / Quizzes Avg (10%)</span><span>${fmt(aA)}% → <b>${fmt(aA * W.ATTENDANCE)}</b></span></div><div class="row ${pS > 0 ? "" : "muted"}"><span>Project (30%)</span><span>${pS > 0 ? `${fmt(pS)}% → <b>${fmt(pS * W.PROJECT)}</b>` : "Pending"}</span></div><div class="row total"><span>${complete ? "Final Grade" : "Running Weighted Total"}</span><span>${fmt(total)}%</span></div><div class="badge-wrap"><span class="badge ${complete ? (total >= 75 ? "pass" : "risk") : "pending"}">${complete ? (total >= 75 ? "PASS" : "AT RISK") : `PARTIAL (${terms.length}/4 TERMS${pS > 0 ? " + PROJECT" : ""})`}</span></div></div>`;
+        }
+
+        return `<div class="course-block" id="course_block_${safeC}" ${cIdx === 0 ? "" : "style='display:none;'"}><div class="pill-bar">${pills}</div>${panels}</div>`;
+      }).join("");
+
+      document.getElementById("app").innerHTML = `
+        <div class="card">
+          <div class="dash-header">
+            <div><p class="eyebrow">Student Grade Dashboard</p><h1>${esc(displayName)}</h1><p class="student-email">${esc(data.email)}</p></div>
+            <button type="button" class="btn-logout" onclick="renderLookup()">Log Out</button>
+          </div>
+          ${courseKeys.length > 1 ? `<div class="course-tabs">${courseTabs}</div>` : ""}
+          ${courseBlocks}
+          <p class="note">Only checked and released periods from Google Classroom are displayed. Partial & unofficial until finalized.</p>
+          <p class="footer">Made by: Jonas B. Bareng, IT Staff/Teacher</p>
+        </div>
+      `;
+    }
+
+    function switchCourse(safeC, btn) {
+      document.querySelectorAll(".course-block").forEach((el) => (el.style.display = "none"));
+      document.querySelectorAll(".course-tab").forEach((el) => el.classList.remove("active"));
+      document.getElementById("course_block_" + safeC).style.display = "block";
+      btn.classList.add("active");
+    }
+
+    function switchTab(id, btn) {
+      const block = btn.closest(".course-block");
+      block.querySelectorAll(".tab-panel").forEach((el) => (el.style.display = "none"));
+      block.querySelectorAll(".pill").forEach((el) => el.classList.remove("active"));
+      const target = document.getElementById(id);
+      if (target) target.style.display = "block";
+      btn.classList.add("active");
+    }
+
+    renderLookup();
+  </script>
+</body>
+</html>
